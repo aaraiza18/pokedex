@@ -1,3 +1,311 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pokédex</title></head>
-<body style="font:16px system-ui;padding:40px">Not published yet.</body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Pokédex</title>
+<meta name="claude:search" content="A passphrase-locked, searchable library of personal note templates. Type a term to find an entry and copy its text block with one click. Clean two-pane layout with a search bar, results list and entry view.">
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e3e3e0;
+    --accent: #b3261e; --accent-ink: #ffffff; --hit: #fff3c4; --code: #fbfbfa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151517; --panel: #1e1e21; --ink: #ececef; --muted: #9a9aa2; --line: #2e2e33;
+      --accent: #ef6a5f; --accent-ink: #151517; --hit: #4a3f10; --code: #19191c; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  button { font: inherit; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* Lock screen */
+  #lock { min-height: 100%; display: grid; place-items: center; padding: 24px; }
+  #lock form { width: 100%; max-width: 360px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 28px; }
+  #lock h1 { margin: 0 0 4px; font-size: 22px; }
+  #lock p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+  #lock input[type=password] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--ink); font-size: 15px; }
+  #lock label { display: flex; gap: 8px; align-items: center; margin: 12px 0 16px; font-size: 13px; color: var(--muted); }
+  #lock .go { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  #lockMsg { min-height: 18px; margin-top: 10px; font-size: 13px; color: var(--accent); }
+
+  /* App */
+  #app { height: 100%; display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header .brand { font-weight: 700; white-space: nowrap; }
+  #q { flex: 1; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font-size: 16px; }
+  header .ghost { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  main { display: grid; grid-template-columns: 300px 1fr; min-height: 0; }
+  #list { border-right: 1px solid var(--line); overflow: auto; padding: 8px; }
+  #list button { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--ink);
+    padding: 9px 10px; border-radius: 8px; }
+  #list button:hover, #list button.active { background: var(--bg); }
+  #list button.active { outline: 1px solid var(--line); }
+  #list .t { font-weight: 600; }
+  #list .s { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #list .empty { color: var(--muted); padding: 10px; font-size: 13px; }
+  #view { overflow: auto; padding: 24px 32px 64px; }
+  #view h2 { margin: 0 0 6px; font-size: 22px; }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .pill { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin: 0 4px 4px 0; font-size: 12px; }
+  .pill.draft { border-color: var(--accent); color: var(--accent); }
+  .phrase { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 22px; }
+  .phrase .bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  .phrase .bar span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .copy { border: 0; border-radius: 7px; padding: 7px 14px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .phrase pre { margin: 0; padding: 14px 16px; white-space: pre-wrap; word-wrap: break-word; background: var(--code);
+    border-radius: 0 0 10px 10px; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .phrase pre .blank { color: var(--accent); font-weight: 700; }
+  .sec h3 { font-size: 15px; margin: 22px 0 6px; }
+  .sec ul { margin: 0; padding-left: 20px; }
+  .sec li { margin: 3px 0; }
+  .sec p { margin: 6px 0; }
+  .welcome { color: var(--muted); max-width: 520px; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+    padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    #list { border-right: 0; border-bottom: 1px solid var(--line); max-height: 34vh; }
+    #view { padding: 18px 16px 48px; }
+    header .brand { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<section id="lock">
+  <form id="lockForm" autocomplete="off">
+    <h1>Pokédex</h1>
+    <p>Enter the passphrase to unlock.</p>
+    <input id="pass" type="password" autocomplete="current-password" autofocus aria-label="Passphrase">
+    <label><input id="remember" type="checkbox"> Remember on this device (personal laptop only)</label>
+    <button class="go" type="submit">Unlock</button>
+    <div id="lockMsg" role="status"></div>
+  </form>
+</section>
+
+<section id="app" class="hidden">
+  <header>
+    <div class="brand">Pokédex</div>
+    <input id="q" type="search" placeholder="Search a condition or synonym" aria-label="Search" autocomplete="off">
+    <button class="ghost" id="lockBtn" title="Lock and forget the key on this device">Lock</button>
+  </header>
+  <main>
+    <nav id="list" aria-label="Entries"></nav>
+    <article id="view"></article>
+  </main>
+</section>
+
+<div id="toast" role="status"></div>
+
+<script>
+const VAULT = {"v":1,"kdf":"PBKDF2-SHA256","iterations":600000,"salt":"pFol3ouG4vBLU+Y6VbxD7A==","iv":"pbV0JB0wNo1BQGro","ct":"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"};
+const KEY_SLOT = "pokedex.key.v1";
+const IDLE_MS = 20 * 60 * 1000; // lock after 20 minutes idle unless remembered
+
+const $ = (id) => document.getElementById(id);
+const b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const b64e = (u8) => btoa(String.fromCharCode(...u8));
+let DATA = null, current = null, idleTimer = null, remembered = false;
+
+async function deriveKey(pass) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: b64d(VAULT.salt), iterations: VAULT.iterations, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+}
+async function openVault(key) {
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(VAULT.iv) }, key, b64d(VAULT.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function saveKey(key, persist) {
+  const raw = b64e(new Uint8Array(await crypto.subtle.exportKey("raw", key)));
+  // Bind the stored key to this build's salt so an old key is ignored after a passphrase change.
+  const rec = JSON.stringify({ salt: VAULT.salt, raw });
+  try { (persist ? localStorage : sessionStorage).setItem(KEY_SLOT, rec); } catch (e) {}
+}
+async function loadSavedKey() {
+  for (const [store, persist] of [[localStorage, true], [sessionStorage, false]]) {
+    try {
+      const rec = JSON.parse(store.getItem(KEY_SLOT) || "null");
+      if (rec && rec.salt === VAULT.salt) {
+        remembered = persist;
+        return crypto.subtle.importKey("raw", b64d(rec.raw), "AES-GCM", false, ["decrypt"]);
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+function forgetKey() {
+  try { localStorage.removeItem(KEY_SLOT); } catch (e) {}
+  try { sessionStorage.removeItem(KEY_SLOT); } catch (e) {}
+}
+
+function lock() {
+  forgetKey(); DATA = null; current = null;
+  $("list").innerHTML = ""; $("view").innerHTML = ""; $("q").value = "";
+  $("app").classList.add("hidden"); $("lock").classList.remove("hidden");
+  $("pass").value = ""; $("pass").focus();
+}
+function bumpIdle() {
+  if (remembered) return;
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(lock, IDLE_MS);
+}
+
+$("lockForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const pass = $("pass").value;
+  if (!pass) return;
+  $("lockMsg").textContent = "Unlocking…";
+  try {
+    const key = await deriveKey(pass);
+    DATA = await openVault(key);
+    remembered = $("remember").checked;
+    await saveKey(key, remembered);
+    start();
+  } catch (e) {
+    $("lockMsg").textContent = "Wrong passphrase.";
+    $("pass").select();
+  }
+});
+$("lockBtn").addEventListener("click", lock);
+
+// ---- search --------------------------------------------------------------
+const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+function score(e, q) {
+  if (!q) return 1;
+  const terms = norm(q).split(" ");
+  const title = norm(e.title), syn = norm(e.synonyms.join(" ")), tags = norm(e.tags.join(" ") + " " + e.category);
+  const body = e._body || (e._body = norm(e.sections.map((s) => s.heading + " " + s.body).join(" ")));
+  let total = 0;
+  for (const t of terms) {
+    let s = 0;
+    if (title.startsWith(t)) s = 100; else if ((" " + title).includes(" " + t)) s = 80; else if (title.includes(t)) s = 60;
+    else if ((" " + syn).includes(" " + t)) s = 50; else if (syn.includes(t)) s = 40;
+    else if (tags.includes(t)) s = 25; else if (body.includes(t)) s = 10;
+    if (!s) return 0; // every term must match somewhere
+    total += s;
+  }
+  return total;
+}
+function results(q) {
+  return DATA.entries.map((e) => [score(e, q), e]).filter(([s]) => s > 0)
+    .sort((a, b) => b[0] - a[0] || a[1].title.localeCompare(b[1].title)).map(([, e]) => e);
+}
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function renderList() {
+  const q = $("q").value;
+  const hits = results(q);
+  $("list").innerHTML = hits.length ? hits.map((e) =>
+    `<button data-id="${esc(e.id)}" class="${current && current.id === e.id ? "active" : ""}">
+       <div class="t">${esc(e.title)}</div><div class="s">${esc(e.synonyms.slice(0, 4).join(", "))}</div></button>`).join("")
+    : `<div class="empty">No entry for “${esc(q)}” yet. Tell Claude about a case and it will draft one.</div>`;
+  return hits;
+}
+$("list").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-id]");
+  if (b) show(DATA.entries.find((e) => e.id === b.dataset.id));
+});
+$("q").addEventListener("input", () => {
+  const hits = renderList();
+  if (hits.length) show(hits[0], false);
+});
+$("q").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && current) { ev.preventDefault(); copyPhrase(0); }
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "/" && document.activeElement !== $("q") && !$("app").classList.contains("hidden")) {
+    ev.preventDefault(); $("q").focus(); $("q").select();
+  }
+});
+
+// ---- entry view ----------------------------------------------------------
+function md(text) {
+  // Tiny Markdown: bullets (nested by 2 spaces), **bold**, paragraphs.
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  let html = "", depth = 0;
+  for (const line of text.split("\n")) {
+    const m = line.match(/^(\s*)[-*] (.*)$/);
+    if (m) {
+      const d = Math.floor(m[1].length / 2) + 1;
+      while (depth < d) { html += "<ul>"; depth++; }
+      while (depth > d) { html += "</ul>"; depth--; }
+      html += `<li>${inline(m[2])}</li>`;
+    } else {
+      while (depth > 0) { html += "</ul>"; depth--; }
+      if (line.trim()) html += `<p>${inline(line)}</p>`;
+    }
+  }
+  while (depth > 0) { html += "</ul>"; depth--; }
+  return html;
+}
+const isPhrase = (h) => /dot phrase|copy/i.test(h);
+function show(e, scroll = true) {
+  if (!e) return;
+  current = e;
+  const phrases = e.sections.filter((s) => isPhrase(s.heading));
+  const rest = e.sections.filter((s) => !isPhrase(s.heading));
+  $("view").innerHTML = `
+    <h2>${esc(e.title)}</h2>
+    <div class="meta">
+      ${e.status ? `<span class="pill ${e.status === "draft" ? "draft" : ""}">${esc(e.status)}</span>` : ""}
+      ${e.category ? `<span class="pill">${esc(e.category)}</span>` : ""}
+      ${e.tags.map((t) => `<span class="pill">${esc(t)}</span>`).join("")}
+      ${e.updated ? `<span>Updated ${esc(e.updated)}</span>` : ""}
+    </div>
+    ${phrases.map((s, i) => `
+      <div class="phrase">
+        <div class="bar"><span>${esc(s.heading)}</span><button class="copy" data-i="${i}">Copy</button></div>
+        <pre>${esc(s.body).replace(/\*\*\*/g, '<span class="blank">***</span>')}</pre>
+      </div>`).join("")}
+    ${rest.map((s) => `<div class="sec"><h3>${esc(s.heading)}</h3>${md(s.body)}</div>`).join("")}`;
+  $("view").querySelectorAll(".copy").forEach((b) => b.addEventListener("click", () => copyPhrase(+b.dataset.i)));
+  if (scroll) $("view").scrollTop = 0;
+  renderList();
+  history.replaceState(null, "", "#" + e.id);
+}
+async function copyPhrase(i) {
+  const s = current && current.sections.filter((x) => isPhrase(x.heading))[i];
+  if (!s) return;
+  try { await navigator.clipboard.writeText(s.body); }
+  catch (err) { // fallback for locked-down browsers
+    const ta = document.createElement("textarea"); ta.value = s.body; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  toast("Copied. Paste into Epic and press F2 to jump between ***");
+}
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function start() {
+  $("lock").classList.add("hidden"); $("app").classList.remove("hidden");
+  ["mousemove", "keydown", "click", "touchstart"].forEach((ev) => document.addEventListener(ev, bumpIdle, { passive: true }));
+  bumpIdle();
+  const want = decodeURIComponent(location.hash.slice(1));
+  const first = DATA.entries.find((e) => e.id === want);
+  renderList();
+  if (first) show(first);
+  else $("view").innerHTML = `<p class="welcome">${DATA.entries.length} entr${DATA.entries.length === 1 ? "y" : "ies"}.
+     Type a condition, press <kbd>Enter</kbd> to copy the top match's dot phrase, or <kbd>/</kbd> to search again.</p>`;
+  $("q").focus();
+}
+
+(async () => {
+  const key = await loadSavedKey();
+  if (!key) return;
+  try { DATA = await openVault(key); start(); } catch (e) { forgetKey(); }
+})();
+</script>
+</body>
+</html>
