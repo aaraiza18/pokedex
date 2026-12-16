@@ -1,2 +1,3 @@
 # pokedex
-Encrypted page only
+
+This repo holds only an encrypted page. There is no readable content here.
