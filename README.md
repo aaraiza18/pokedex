@@ -1,0 +1,2 @@
+# pokedex
+Encrypted page only
